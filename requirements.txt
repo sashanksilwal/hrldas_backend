@@ -1,0 +1,5 @@
+flask
+flask-restx
+celery[redis]
+gunicorn
+python-dotenv

@@ -1,0 +1,52 @@
+version: "3.9"
+
+services:
+  web:
+    user: "1003:1003"
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: flask_api
+    command: gunicorn --bind 0.0.0.0:8000 server:app
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - UTREE_API_KEY=${UTREE_API_KEY}
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    depends_on:
+      - redis
+    volumes:
+      - /home/utreeweb/api/jobs:/home/utreeweb/api/jobs
+      - /home/utreeweb/api/scripts:/home/utreeweb/api/scripts
+      - /home/utreeweb:/home/utreeweb 
+
+  celery:
+    user: "1003:1003"
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: celery_worker
+    command: celery -A server.celery_app worker --loglevel=INFO
+    env_file:
+      - .env
+    environment:
+      - UTREE_API_KEY=${UTREE_API_KEY}
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    depends_on:
+      - redis
+    volumes:
+      - /home/utreeweb/api/jobs:/home/utreeweb/api/jobs
+      - /home/utreeweb/api/scripts:/home/utreeweb/api/scripts
+      - /home/utreeweb/hrldas:/home/utreeweb/hrldas
+      - /home/utreeweb:/home/utreeweb 
+
+
+  redis:
+    image: redis:7
+    container_name: redis
+    ports:
+      - "6379:6379"
